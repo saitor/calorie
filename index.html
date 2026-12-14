@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="zh-Hant"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="熱量紀錄">
+<meta name="theme-color" content="#2f7d5b">
+<meta name="robots" content="noindex,nofollow">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<title>每日熱量紀錄</title>
+<style>
+:root{--bg:#f1f4f2;--panel:#fff;--fg:#1c2622;--mute:#66736d;--line:#dde4e0;--accent:#2f7d5b;--over:#c2452f;
+  --p:#3b78c4;--f:#d9912b;--c:#5fa06f}
+@media(prefers-color-scheme:dark){:root{--bg:#131816;--panel:#1d2421;--fg:#e8eeeb;--mute:#96a39d;--line:#2f3935;--accent:#58b48a;--over:#e8745c;
+  --p:#6ea3e6;--f:#e8ac52;--c:#7fc48f}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 "Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  padding:calc(14px + env(safe-area-inset-top)) 14px calc(28px + env(safe-area-inset-bottom))}
+main{max-width:720px;margin:0 auto}
+h1{font-size:1.25rem;margin:0 0 12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:12px}
+.nav{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.nav button{font:inherit;font-size:1.2rem;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--fg);cursor:pointer}
+.nav button:disabled{opacity:.3;cursor:default}
+.date{font-weight:600;font-size:1.05rem;text-align:center}
+.date small{display:block;color:var(--mute);font-weight:400}
+.total{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.total b{font-size:2.4rem;line-height:1.1;font-variant-numeric:tabular-nums}
+.total span{color:var(--mute)}
+.bar{height:10px;border-radius:5px;background:var(--line);overflow:hidden;margin:10px 0 6px}
+.bar i{display:block;height:100%;background:var(--accent);border-radius:5px}
+.bar i.over{background:var(--over)}
+.diff{font-size:.9rem;color:var(--mute)}
+.diff.over{color:var(--over)}
+.macro{display:flex;height:10px;border-radius:5px;overflow:hidden;margin:12px 0 6px;gap:2px}
+.macro i{display:block;height:100%}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:.85rem;color:var(--mute)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px}
+.meal h2{font-size:1rem;margin:0 0 6px;display:flex;justify-content:space-between}
+.meal h2 span{font-variant-numeric:tabular-nums}
+.meal ul{list-style:none;margin:0;padding:0}
+.meal li{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-top:1px solid var(--line)}
+.meal li small{display:block;color:var(--mute);font-size:.8rem}
+.meal li em{font-style:normal;font-variant-numeric:tabular-nums;white-space:nowrap}
+.meal img{width:100%;border-radius:10px;margin:4px 0 8px;display:block}
+.note{color:var(--mute);font-size:.85rem;margin:0}
+svg{display:block;width:100%;height:auto}
+svg text{fill:var(--mute);font-size:10px}
+svg rect.b{fill:var(--accent);cursor:pointer}
+svg rect.b.over{fill:var(--over)}
+svg rect.b.sel{stroke:var(--fg);stroke-width:2}
+h3{font-size:.95rem;margin:0 0 8px}
+.target{font:inherit;width:5.5em;padding:4px 6px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--fg)}
+footer{color:var(--mute);font-size:.8rem;text-align:center;margin-top:16px}
+</style>
+</head><body><main>
+<h1>每日熱量紀錄</h1>
+<div class="card nav">
+  <button id="prev" aria-label="前一天">‹</button>
+  <div class="date" id="date"></div>
+  <button id="next" aria-label="後一天">›</button>
+</div>
+<div id="day"></div>
+<div class="card">
+  <h3>最近 14 筆</h3>
+  <div id="chart"></div>
+  <p class="note" style="margin-top:8px">每日目標 <input class="target" id="target" type="number" min="800" max="6000" step="50"> 大卡（只存在這台裝置）</p>
+</div>
+<footer>數字是依照片與描述估算，誤差約 ±15～20%</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const WD='日一二三四五六';
+let days=[],idx=0,target=2000;
+const sum=(d,k)=>d.meals.reduce((a,m)=>a+m.items.reduce((b,i)=>b+(+i[k]||0),0),0);
+function render(){
+  const d=days[idx];
+  if(!d){$('day').innerHTML='<div class="card">還沒有紀錄</div>';return;}
+  const dt=new Date(d.date+'T00:00:00');
+  $('date').innerHTML=esc(d.date)+'<small>星期'+WD[dt.getDay()]+'</small>';
+  $('prev').disabled=idx===0;$('next').disabled=idx===days.length-1;
+  const kcal=Math.round(sum(d,'kcal')),p=sum(d,'p'),f=sum(d,'f'),c=sum(d,'c');
+  const over=kcal>target,pct=Math.min(100,kcal/target*100);
+  const mk=p*4+f*9+c*4||1;
+  let h='<div class="card"><div class="total"><b>'+kcal.toLocaleString()+'</b><span>/ '+target.toLocaleString()+' 大卡</span></div>'
+   +'<div class="bar"><i class="'+(over?'over':'')+'" style="width:'+pct+'%"></i></div>'
+   +'<div class="diff '+(over?'over':'')+'">'+(over?'超過目標 '+(kcal-target):'還可以吃 '+(target-kcal))+' 大卡</div>'
+   +'<div class="macro"><i style="width:'+p*4/mk*100+'%;background:var(--p)"></i><i style="width:'+f*9/mk*100+'%;background:var(--f)"></i><i style="width:'+c*4/mk*100+'%;background:var(--c)"></i></div>'
+   +'<div class="legend"><span><i style="background:var(--p)"></i>蛋白質 '+Math.round(p)+' g</span><span><i style="background:var(--f)"></i>脂肪 '+Math.round(f)+' g</span><span><i style="background:var(--c)"></i>碳水 '+Math.round(c)+' g</span></div></div>';
+  for(const m of d.meals){
+    const mkc=Math.round(m.items.reduce((a,i)=>a+(+i.kcal||0),0));
+    h+='<div class="card meal"><h2>'+esc(m.name)+'<span>'+mkc+' 大卡</span></h2>';
+    for(const ph of [].concat(m.photo||[]))h+='<img loading="lazy" src="'+esc(ph)+'" alt="'+esc(m.name)+'照片">';
+    h+='<ul>'+m.items.map(i=>'<li><div>'+esc(i.name)+(i.note?'<small>'+esc(i.note)+'</small>':'')+'</div><em>'+Math.round(i.kcal)+'</em></li>').join('')+'</ul></div>';
+  }
+  if(d.note)h+='<div class="card"><p class="note">'+esc(d.note)+'</p></div>';
+  $('day').innerHTML=h;
+  chart();
+}
+function chart(){
+  const start=Math.max(0,Math.min(idx-6,days.length-14)),view=days.slice(start,start+14);
+  const W=340,H=130,top=12,bot=18,bw=W/14;
+  const vals=view.map(d=>Math.round(sum(d,'kcal'))),max=Math.max(target*1.2,...vals);
+  const y=v=>top+(H-top-bot)*(1-v/max);
+  let s='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="最近每日熱量長條圖">';
+  view.forEach((d,i)=>{const v=vals[i],sel=start+i===idx;
+    s+='<rect class="b'+(v>target?' over':'')+(sel?' sel':'')+'" data-i="'+(start+i)+'" x="'+(i*bw+3)+'" y="'+y(v)+'" width="'+(bw-6)+'" height="'+(H-bot-y(v))+'" rx="3"><title>'+esc(d.date)+'：'+v+' 大卡</title></rect>'
+     +'<text x="'+(i*bw+bw/2)+'" y="'+(H-5)+'" text-anchor="middle">'+(+d.date.slice(8))+'</text>'
+     +(sel?'<text x="'+(i*bw+bw/2)+'" y="'+(y(v)-3)+'" text-anchor="middle">'+v+'</text>':'');});
+  s+='<line x1="0" x2="'+W+'" y1="'+y(target)+'" y2="'+y(target)+'" stroke="currentColor" stroke-dasharray="4 4" opacity=".45"/></svg>';
+  $('chart').innerHTML=s;
+}
+$('chart').addEventListener('click',e=>{const i=e.target.dataset&&e.target.dataset.i;if(i!==undefined){idx=+i;render();}});
+$('prev').onclick=()=>{if(idx>0){idx--;render();}};
+$('next').onclick=()=>{if(idx<days.length-1){idx++;render();}};
+$('target').onchange=e=>{const v=+e.target.value;if(v>=800&&v<=6000){target=v;localStorage.setItem('kcalTarget',v);render();}};
+fetch('data/log.json',{cache:'no-cache'}).then(r=>r.json()).then(j=>{
+  days=(j.days||[]).slice().sort((a,b)=>a.date.localeCompare(b.date));
+  target=+localStorage.getItem('kcalTarget')||j.target||2000;
+  $('target').value=target;idx=days.length-1;render();
+}).catch(()=>{$('day').innerHTML='<div class="card">讀不到紀錄資料，請連上網路後重新整理。</div>';});
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))
+  navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body></html>
