@@ -1,5 +1,6 @@
 {
  "target": 2000,
+ "proteinTarget": 140,
  "days": [
   {
    "date": "2026-12-14",

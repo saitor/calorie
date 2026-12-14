@@ -36,6 +36,9 @@ h1{font-size:1.25rem;margin:0 0 12px}
 .bar i.over{background:var(--over)}
 .diff{font-size:.9rem;color:var(--mute)}
 .diff.over{color:var(--over)}
+.prow{display:flex;justify-content:space-between;align-items:baseline;margin-top:14px;font-size:.95rem}
+.prow b{font-variant-numeric:tabular-nums}
+.bar i.pro{background:var(--p)}
 .macro{display:flex;height:10px;border-radius:5px;overflow:hidden;margin:12px 0 6px;gap:2px}
 .macro i{display:block;height:100%}
 .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:.85rem;color:var(--mute)}
@@ -76,7 +79,7 @@ footer{color:var(--mute);font-size:.8rem;text-align:center;margin-top:16px}
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const WD='日一二三四五六';
-let days=[],idx=0,target=2000;
+let days=[],idx=0,target=2000,ptarget=140;
 const sum=(d,k)=>d.meals.reduce((a,m)=>a+m.items.reduce((b,i)=>b+(+i[k]||0),0),0);
 function render(){
   const d=days[idx];
@@ -90,6 +93,8 @@ function render(){
   let h='<div class="card"><div class="total"><b>'+kcal.toLocaleString()+'</b><span>/ '+target.toLocaleString()+' 大卡</span></div>'
    +'<div class="bar"><i class="'+(over?'over':'')+'" style="width:'+pct+'%"></i></div>'
    +'<div class="diff '+(over?'over':'')+'">'+(over?'超過目標 '+(kcal-target):'還可以吃 '+(target-kcal))+' 大卡</div>'
+   +'<div class="prow"><span>蛋白質 <b>'+Math.round(p)+'</b> / '+ptarget+' g</span><span class="diff">'+(p>=ptarget?'已達標':'還差 '+Math.round(ptarget-p)+' g')+'</span></div>'
+   +'<div class="bar" style="margin-top:6px"><i class="pro" style="width:'+Math.min(100,p/ptarget*100)+'%"></i></div>'
    +'<div class="macro"><i style="width:'+p*4/mk*100+'%;background:var(--p)"></i><i style="width:'+f*9/mk*100+'%;background:var(--f)"></i><i style="width:'+c*4/mk*100+'%;background:var(--c)"></i></div>'
    +'<div class="legend"><span><i style="background:var(--p)"></i>蛋白質 '+Math.round(p)+' g</span><span><i style="background:var(--f)"></i>脂肪 '+Math.round(f)+' g</span><span><i style="background:var(--c)"></i>碳水 '+Math.round(c)+' g</span></div></div>';
   for(const m of d.meals){
@@ -122,6 +127,7 @@ $('target').onchange=e=>{const v=+e.target.value;if(v>=800&&v<=6000){target=v;lo
 fetch('data/log.json',{cache:'no-cache'}).then(r=>r.json()).then(j=>{
   days=(j.days||[]).slice().sort((a,b)=>a.date.localeCompare(b.date));
   target=+localStorage.getItem('kcalTarget')||j.target||2000;
+  ptarget=+j.proteinTarget||140;
   $('target').value=target;idx=days.length-1;render();
 }).catch(()=>{$('day').innerHTML='<div class="card">讀不到紀錄資料，請連上網路後重新整理。</div>';});
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))
