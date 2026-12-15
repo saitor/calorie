@@ -22,6 +22,9 @@ body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 "Noto Sans TC",
   padding:calc(14px + env(safe-area-inset-top)) 14px calc(28px + env(safe-area-inset-bottom))}
 main{max-width:720px;margin:0 auto}
 h1{font-size:1.25rem;margin:0 0 12px}
+.topnav{display:flex;gap:8px;margin:0 0 14px;font-size:.95rem;font-weight:500}
+.topnav a{padding:6px 14px;border-radius:999px;text-decoration:none;color:var(--fg);border:1px solid var(--line);background:var(--panel)}
+.topnav a.on{background:var(--accent);color:#fff;border-color:var(--accent)}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:12px}
 .nav{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .nav button{font:inherit;font-size:1.2rem;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--fg);cursor:pointer}
@@ -61,6 +64,7 @@ h3{font-size:.95rem;margin:0 0 8px}
 footer{color:var(--mute);font-size:.8rem;text-align:center;margin-top:16px}
 </style>
 </head><body><main>
+<nav class="topnav"><a href="./" class="on">🍱 熱量紀錄</a><a href="wrap.html">🥊 繃帶綁法</a></nav>
 <h1>每日熱量紀錄</h1>
 <div class="card nav">
   <button id="prev" aria-label="前一天">‹</button>
