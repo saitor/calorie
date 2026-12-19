@@ -530,8 +530,8 @@
    "date": "2026-12-19",
    "meals": [
     {
-     "name": "午餐",
-     "photo": "img/2026-12-19-lunch.jpg",
+     "name": "晚餐",
+     "photo": "img/2026-12-19-dinner.jpg",
      "items": [
       {
        "name": "水餃 6 顆（豬肉菜餡）",
