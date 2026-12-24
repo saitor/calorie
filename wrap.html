@@ -57,6 +57,8 @@ h2{font-size:26px;margin:8px 0 16px}
 .box ul{margin:0;padding-left:1.2em}
 .box li{margin:6px 0}
 .legend{display:flex;flex-wrap:wrap;gap:16px;color:var(--mute);font-size:14px;margin-bottom:16px}
+.pb{stroke-dasharray:2 14;opacity:.8}
+.legend i.dash{background:repeating-linear-gradient(90deg,var(--red) 0 6px,transparent 6px 11px)}
 .legend i{display:inline-block;width:24px;height:8px;border-radius:4px;vertical-align:middle;margin-right:6px}
 @media(max-width:700px){.hero{grid-template-columns:minmax(0,1fr)}.hero svg{max-width:220px}}
 </style>
@@ -80,7 +82,7 @@ h2{font-size:26px;margin:8px 0 16px}
 </div></header>
 <main class="wrap">
 <h2>逐步綁法</h2>
-<div class="legend"><span><i style="background:var(--red)"></i>這一步要繞的</span><span><i style="background:var(--old)"></i>前面已經繞好的</span></div>
+<div class="legend"><span><i style="background:var(--red)"></i>這一步要繞的</span><span><i style="background:var(--old)"></i>前面已經繞好的</span><span><i class="dash"></i>虛線：繞到掌心那一面</span></div>
 <div class="grid" id="steps"></div>
 <div class="cols">
 <div class="box"><h2>綁完檢查</h2><ul>
@@ -104,9 +106,9 @@ const S=[
 {t:'手腕繞 3 圈',d:'在手腕繞 3 圈穩住關節，鬆緊以不壓迫血液循環為準。',g:'<path d="M56 202H138M56 216H138M56 230H138"/>'},
 {t:'指節繞 3～4 圈',d:'從手腕斜拉到手背與手指交界那排大指節（拳峰），繞 3～4 圈；手指張開，避免綁太緊。',g:'<path d="M134 196 L54 112"/><path d="M44 106H150M44 118H150M44 130H150"/>'},
 {t:'回到手腕',d:'從指節斜拉回手腕，再繞 1 圈。',g:'<path d="M148 136 L64 190"/><path d="M56 190H138"/>'},
-{t:'指縫：小指／無名指',d:'從手腕拉上手背，穿過小指與無名指之間，繞到掌心後拉回手腕。',g:'<path d="M62 196 L122 100 L136 196"/>'},
-{t:'指縫：無名指／中指',d:'回到手腕後，同樣穿過無名指與中指之間，再拉回手腕。',g:'<path d="M62 196 L98 96 L136 196"/>'},
-{t:'指縫：中指／食指',d:'最後穿過中指與食指之間，拉回手腕；手背會形成三個 X。',g:'<path d="M62 196 L74 100 L136 196"/>'},
+{t:'指縫：小指／無名指',d:'從手腕拉上手背，穿過小指與無名指之間，繞到掌心後拉回手腕（虛線是在掌心那一面）。',g:'<path d="M62 196 L122 100"/><path class="pb" d="M122 100 L136 196"/>'},
+{t:'指縫：無名指／中指',d:'回到手腕後，同樣穿過無名指與中指之間，再從掌心拉回手腕。',g:'<path d="M62 196 L98 96"/><path class="pb" d="M98 96 L136 196"/>'},
+{t:'指縫：中指／食指',d:'最後穿過中指與食指之間，從掌心拉回手腕；手背會形成三個 X。',g:'<path d="M62 196 L74 100"/><path class="pb" d="M74 100 L136 196"/>'},
 {t:'固定拇指',d:'從手腕繞拇指根部 1 圈，再回到手腕。',g:'<path d="M66 194 C40 182 18 150 28 122 C40 112 56 132 60 150 L70 190"/>'},
 {t:'加強指節',d:'再往上繞指節 1～2 圈，補強出拳的接觸面。',g:'<path d="M44 112H150M44 124H150"/>'},
 {t:'收尾黏好',d:'剩下的長度在手背與手腕間交叉，最後繞手腕並用魔鬼氈固定。',g:'<path d="M60 194 L142 140M138 194 L52 140M56 242H138"/><rect x="102" y="234" width="28" height="16" rx="3" fill="currentColor" stroke="none"/>'}
@@ -127,7 +129,7 @@ const show=k=>{
  hero.innerHTML='<g class="m">'+o+'</g>';
  let t=0;
  for(const el of hero.firstElementChild.lastElementChild.children){
-  if(el.tagName==='rect')anims.push(el.animate([{opacity:0},{opacity:1}],{duration:D,delay:t,fill:'both'}));
+  if(el.tagName==='rect'||el.classList.contains('pb'))anims.push(el.animate([{opacity:0},{opacity:1}],{duration:D,delay:t,fill:'both'}));
   else{el.setAttribute('pathLength','1');el.style.strokeDasharray='1 1.1';anims.push(el.animate([{strokeDashoffset:1.05},{strokeDashoffset:0}],{duration:D,delay:t,fill:'both',easing:'ease-in-out'}))}
   t+=D;
  }
