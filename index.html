@@ -14,9 +14,9 @@
 <title>每日熱量紀錄</title>
 <style>
 :root{--bg:#f1f4f2;--panel:#fff;--fg:#1c2622;--mute:#66736d;--line:#dde4e0;--accent:#2f7d5b;--over:#c2452f;
-  --p:#3b78c4;--f:#d9912b;--c:#5fa06f}
+  --p:#3b78c4;--f:#d9912b;--c:#5fa06f;--s:#7b61c9}
 @media(prefers-color-scheme:dark){:root{--bg:#131816;--panel:#1d2421;--fg:#e8eeeb;--mute:#96a39d;--line:#2f3935;--accent:#58b48a;--over:#e8745c;
-  --p:#6ea3e6;--f:#e8ac52;--c:#7fc48f}}
+  --p:#6ea3e6;--f:#e8ac52;--c:#7fc48f;--s:#a993ec}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 "Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
   padding:calc(14px + env(safe-area-inset-top)) 14px calc(28px + env(safe-area-inset-bottom))}
@@ -42,6 +42,7 @@ h1{font-size:1.25rem;margin:0 0 12px}
 .prow{display:flex;justify-content:space-between;align-items:baseline;margin-top:14px;font-size:.95rem}
 .prow b{font-variant-numeric:tabular-nums}
 .bar i.pro{background:var(--p)}
+.bar i.slp{background:var(--s)}
 .macro{display:flex;height:10px;border-radius:5px;overflow:hidden;margin:12px 0 6px;gap:2px}
 .macro i{display:block;height:100%}
 .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:.85rem;color:var(--mute)}
@@ -75,6 +76,7 @@ footer{color:var(--mute);font-size:.8rem;text-align:center;margin-top:16px}
 <div class="card">
   <h3>最近 14 筆</h3>
   <div id="chart"></div>
+  <p class="note" id="sleepavg" style="margin-top:8px"></p>
   <p class="note" style="margin-top:8px">每日目標 <input class="target" id="target" type="number" min="800" max="6000" step="50"> 大卡（只存在這台裝置）</p>
 </div>
 <footer>數字是依照片與描述估算，誤差約 ±15～20%</footer>
@@ -83,7 +85,7 @@ footer{color:var(--mute);font-size:.8rem;text-align:center;margin-top:16px}
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const WD='日一二三四五六';
-let days=[],idx=0,target=2000,ptarget=140;
+let days=[],idx=0,target=2000,ptarget=140,starget=7;
 const sum=(d,k)=>d.meals.reduce((a,m)=>a+m.items.reduce((b,i)=>b+(+i[k]||0),0),0);
 function render(){
   const d=days[idx];
@@ -99,6 +101,7 @@ function render(){
    +'<div class="diff '+(over?'over':'')+'">'+(over?'超過目標 '+(kcal-target):'還可以吃 '+(target-kcal))+' 大卡</div>'
    +'<div class="prow"><span>蛋白質 <b>'+Math.round(p)+'</b> / '+ptarget+' g</span><span class="diff">'+(p>=ptarget?'已達標':'還差 '+Math.round(ptarget-p)+' g')+'</span></div>'
    +'<div class="bar" style="margin-top:6px"><i class="pro" style="width:'+Math.min(100,p/ptarget*100)+'%"></i></div>'
+   +sleepRow(d)
    +'<div class="macro"><i style="width:'+p*4/mk*100+'%;background:var(--p)"></i><i style="width:'+f*9/mk*100+'%;background:var(--f)"></i><i style="width:'+c*4/mk*100+'%;background:var(--c)"></i></div>'
    +'<div class="legend"><span><i style="background:var(--p)"></i>蛋白質 '+Math.round(p)+' g</span><span><i style="background:var(--f)"></i>脂肪 '+Math.round(f)+' g</span><span><i style="background:var(--c)"></i>碳水 '+Math.round(c)+' g</span></div></div>';
   for(const m of d.meals){
@@ -110,6 +113,13 @@ function render(){
   if(d.note)h+='<div class="card"><p class="note">'+esc(d.note)+'</p></div>';
   $('day').innerHTML=h;
   chart();
+}
+const hm=h=>{const t=Math.round(h*60);return Math.floor(t/60)+' 小時'+(t%60?' '+t%60+' 分':'')};
+function sleepRow(d){
+  const s=+d.sleep;
+  if(!(s>0))return '<div class="prow"><span>😴 睡眠</span><span class="diff">還沒記錄</span></div>';
+  return '<div class="prow"><span>😴 睡眠 <b>'+hm(s)+'</b> / '+starget+' 小時</span><span class="diff">'+(s>=starget?'已達標':'還差 '+hm(starget-s))+'</span></div>'
+   +'<div class="bar" style="margin-top:6px"><i class="slp" style="width:'+Math.min(100,s/starget*100)+'%"></i></div>';
 }
 function chart(){
   const start=Math.max(0,Math.min(idx-6,days.length-14)),view=days.slice(start,start+14);
@@ -123,6 +133,8 @@ function chart(){
      +(sel?'<text x="'+(i*bw+bw/2)+'" y="'+(y(v)-3)+'" text-anchor="middle">'+v+'</text>':'');});
   s+='<line x1="0" x2="'+W+'" y1="'+y(target)+'" y2="'+y(target)+'" stroke="currentColor" stroke-dasharray="4 4" opacity=".45"/></svg>';
   $('chart').innerHTML=s;
+  const sl=days.slice(Math.max(0,idx-6),idx+1).map(d=>+d.sleep).filter(v=>v>0);
+  $('sleepavg').textContent=sl.length?'最近 7 天睡眠平均 '+hm(sl.reduce((a,b)=>a+b,0)/sl.length)+'（記錄 '+sl.length+' 天）':'';
 }
 $('chart').addEventListener('click',e=>{const i=e.target.dataset&&e.target.dataset.i;if(i!==undefined){idx=+i;render();}});
 $('prev').onclick=()=>{if(idx>0){idx--;render();}};
@@ -132,6 +144,7 @@ fetch('data/log.json',{cache:'no-cache'}).then(r=>r.json()).then(j=>{
   days=(j.days||[]).slice().sort((a,b)=>a.date.localeCompare(b.date));
   target=+localStorage.getItem('kcalTarget')||j.target||2000;
   ptarget=+j.proteinTarget||140;
+  starget=+j.sleepTarget||7;
   $('target').value=target;idx=days.length-1;render();
 }).catch(()=>{$('day').innerHTML='<div class="card">讀不到紀錄資料，請連上網路後重新整理。</div>';});
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))

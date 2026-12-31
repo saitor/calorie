@@ -1,6 +1,7 @@
 {
  "target": 2000,
  "proteinTarget": 140,
+ "sleepTarget": 7,
  "days": [
   {
    "date": "2026-12-14",
